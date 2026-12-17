@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>せんろをつくろう</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="せんろをつくろう">
+<meta name="application-name" content="せんろをつくろう">
+<meta name="theme-color" content="#fffaf0">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="claude:search" content="A toy train-track building game for small children. Drag a finger across a grass grid to lay rails, tap junctions to flip switches, and add colourful trains that run along the layout. Like a digital wooden or plastic train set, with undo, eraser and a sample double-track layout.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--grass:#8fd16f;--bar:#fffaf0;--ink:#1f2a1a;--btn:#ffffff;--line:#d9d2bf;--on:#ffe9e5;--red:#e63b2e}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--grass:#2f5a2a;--bar:#1c1f1a;--ink:#f3f1e8;--btn:#2b3027;--line:#3c4236;--on:#4a2420}}
+:root[data-theme=dark]{--grass:#2f5a2a;--bar:#1c1f1a;--ink:#f3f1e8;--btn:#2b3027;--line:#3c4236;--on:#4a2420}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:var(--grass);color:var(--ink);font:16px/1.4 "M PLUS Rounded 1c",system-ui,sans-serif;display:flex;flex-direction:column;height:100%;height:100dvh;user-select:none;-webkit-user-select:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 14px;background:var(--bar);border-bottom:3px solid var(--line)}
+h1{margin:0;font-size:24px;font-weight:800;line-height:1.05}
+#hint{font-size:13px;opacity:.75;text-align:end}
+#wrap{flex:1;position:relative;touch-action:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:var(--bar);border-top:3px solid var(--line)}
+nav button{font:inherit;font-weight:800;font-size:15px;min-height:56px;border-radius:16px;border:3px solid var(--line);background:var(--btn);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;padding:4px}
+nav button svg{width:24px;height:24px}
+nav button[aria-pressed=true]{border-color:var(--red);background:var(--on)}
+nav button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+#play{background:var(--red);color:#fff;border-color:var(--red)}
+</style>
+<header><h1>せんろをつくろう</h1><div id="hint">ゆびで なぞって せんろを ひこう</div></header>
+<div id="wrap"><canvas id="cv"></canvas></div>
+<nav>
+<button id="draw" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 20 L20 4"/><path d="M7 21 L21 7" opacity=".5"/><path d="M6 15l3 3M10 11l3 3M14 7l3 3"/></svg>せんろ</button>
+<button id="erase" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M14 4l6 6-9 9H6l-3-3z"/><path d="M9 9l6 6"/></svg>けす</button>
+<button id="train"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="4" y="3" width="16" height="14" rx="4"/><path d="M4 10h16"/><circle cx="8.5" cy="14" r="1" fill="currentColor"/><circle cx="15.5" cy="14" r="1" fill="currentColor"/><path d="M7 21l2-4M17 21l-2-4"/></svg>でんしゃ</button>
+<button id="play"><svg id="playIco" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg><span id="playTxt">しゅっぱつ</span></button>
+<button id="undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 7L4 12l5 5"/><path d="M4 12h10a6 6 0 010 12" transform="translate(0,-6)"/></svg>もどす</button>
+<button id="speed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 16a8 8 0 0116 0"/><path d="M12 16l4-5"/></svg><span id="spTxt">ふつう</span></button>
+<button id="sample"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="5" width="18" height="14" rx="6"/><rect x="7" y="9" width="10" height="6" rx="3"/></svg>おてほん</button>
+<button id="clear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span id="clTxt">ぜんぶけす</span></button>
+</nav>
+<script>
+{
+const DX=[0,1,0,-1],DY=[-1,0,1,0],opp=d=>(d+2)%4;
+const COLORS=['#e63b2e','#1f6fd1','#f2b705','#1aa37a','#8a4fd1'];
+const SPEEDS=[[1.2,'ゆっくり'],[2.2,'ふつう'],[3.6,'はやい']];
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),wrap=document.getElementById('wrap');
+let S={g:{},trains:[],run:false,sp:1,mode:'draw'};
+let cs=48,cols=8,rows=10,ox=0,oy=0,undoStack=[];
+const key=(x,y)=>x+','+y;
+const cell=(x,y)=>S.g[key(x,y)];
+const bits=m=>[0,1,2,3].filter(d=>m&(1<<d));
+
+function save(){try{localStorage.setItem('senro1',JSON.stringify({g:S.g,trains:S.trains.map(t=>({...t,h:[]})),sp:S.sp}))}catch(e){}}
+function link(a,b){
+  const d=b.x>a.x?1:b.x<a.x?3:b.y>a.y?2:0;
+  const A=S.g[key(a.x,a.y)]||(S.g[key(a.x,a.y)]={c:0,sw:0});
+  const B=S.g[key(b.x,b.y)]||(S.g[key(b.x,b.y)]={c:0,sw:0});
+  A.c|=1<<d;B.c|=1<<opp(d);
+}
+function eraseCell(x,y){
+  const c=cell(x,y);if(!c)return;
+  for(const d of bits(c.c)){const n=cell(x+DX[d],y+DY[d]);if(n){n.c&=~(1<<opp(d));if(!n.c)delete S.g[key(x+DX[d],y+DY[d])]}}
+  delete S.g[key(x,y)];
+  S.trains=S.trains.filter(t=>cell(t.x,t.y));
+}
+function choose(c,from){
+  let o=bits(c.c).filter(d=>d!==from);
+  if(!o.length)return from;
+  o.sort((a,b)=>(b===opp(from))-(a===opp(from)));
+  return o[c.sw%o.length];
+}
+
+function resize(){
+  const w=wrap.clientWidth,h=wrap.clientHeight,dpr=devicePixelRatio||1;
+  cv.width=w*dpr;cv.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+  cols=Math.max(7,Math.round(w/58));cs=Math.floor(w/cols);rows=Math.max(5,Math.floor(h/cs));
+  ox=Math.floor((w-cols*cs)/2);oy=Math.floor((h-rows*cs)/2);
+}
+const ctr=(x,y)=>[ox+(x+.5)*cs,oy+(y+.5)*cs];
+const edge=(x,y,d)=>{const[cx,cy]=ctr(x,y);return[cx+DX[d]*cs/2,cy+DY[d]*cs/2]};
+function bez(x,y,a,b,t){const p=edge(x,y,a),q=ctr(x,y),r=edge(x,y,b),u=1-t;return[u*u*p[0]+2*u*t*q[0]+t*t*r[0],u*u*p[1]+2*u*t*q[1]+t*t*r[1]]}
+
+function pairsAll(fn){for(const k in S.g){const[x,y]=k.split(',').map(Number);if(x<0||y<0||x>=cols||y>=rows)continue;const b=bits(S.g[k].c);
+  if(b.length===1){fn(x,y,b[0],-1)}
+  for(let i=0;i<b.length;i++)for(let j=i+1;j<b.length;j++)fn(x,y,b[i],b[j])}}
+function strokeLayer(w,col,dash){
+  ctx.lineWidth=w;ctx.strokeStyle=col;ctx.setLineDash(dash||[]);ctx.lineCap=dash?'butt':'round';
+  pairsAll((x,y,a,b)=>{ctx.beginPath();const p=edge(x,y,a);ctx.moveTo(p[0],p[1]);
+    if(b<0){const q=ctr(x,y);ctx.lineTo(q[0],q[1])}else{const q=ctr(x,y),r=edge(x,y,b);ctx.quadraticCurveTo(q[0],q[1],r[0],r[1])}ctx.stroke()});
+  ctx.setLineDash([]);
+}
+function draw(){
+  const dark=matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light'||document.documentElement.dataset.theme==='dark';
+  const g1=dark?'#2f5a2a':'#8fd16f',g2=dark?'#2a5226':'#84c765';
+  ctx.fillStyle=g1;ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.fillStyle=g2;for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)if((x+y)%2)ctx.fillRect(ox+x*cs,oy+y*cs,cs,cs);
+  const ballast=dark?'#8b8577':'#e4dcc6';
+  strokeLayer(cs*.56,ballast);
+  strokeLayer(cs*.46,'#8a5a32',[cs*.08,cs*.12]);
+  strokeLayer(cs*.34,'#7d8794');
+  strokeLayer(cs*.24,ballast);
+  for(const k in S.g){const c=S.g[k];if(bits(c.c).length>=3){const[x,y]=k.split(',').map(Number);const[cx,cy]=ctr(x,y);
+    ctx.beginPath();ctx.arc(cx,cy,cs*.16,0,7);ctx.fillStyle=['#ff7a1a','#2aa8ff','#b45cff'][c.sw%3];ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.stroke()}}
+  for(const t of S.trains)drawTrain(t);
+}
+function car(px,py,ang,col,head){
+  ctx.save();ctx.translate(px,py);ctx.rotate(ang);
+  const L=cs*.7,W=cs*.42;
+  ctx.fillStyle='rgba(0,0,0,.2)';rr(-L/2+2,-W/2+3,L,W,W*.3);ctx.fill();
+  ctx.fillStyle=col;rr(-L/2,-W/2,L,W,head?W*.5:W*.25);ctx.fill();
+  ctx.lineWidth=2;ctx.strokeStyle='rgba(0,0,0,.35)';ctx.stroke();
+  ctx.fillStyle='#fff';rr(-L/2+L*.12,-W*.12,L*.76,W*.24,3);ctx.fill();
+  if(head){ctx.fillStyle='#1d2a3a';rr(L*.18,-W*.34,L*.2,W*.68,4);ctx.fill();ctx.fillStyle='#fff6a8';ctx.beginPath();ctx.arc(L*.44,-W*.28,2.5,0,7);ctx.arc(L*.44,W*.28,2.5,0,7);ctx.fill()}
+  ctx.restore();
+}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h)}
+function tpos(t){const p=bez(t.x,t.y,t.from,t.to,Math.min(t.t,.999)),q=bez(t.x,t.y,t.from,t.to,Math.min(t.t+.02,1));
+  let a=Math.atan2(q[1]-p[1],q[0]-p[0]);if(t.from===t.to&&t.t>.5)a+=Math.PI;return[p[0],p[1],a]}
+function drawTrain(t){
+  const [px,py,a]=tpos(t),gap=Math.round(cs*.78/2);
+  for(let k=2;k>=1;k--){const h=t.h[t.h.length-1-k*gap];if(h)car(h[0],h[1],h[2],t.col,false)}
+  car(px,py,a,t.col,true);
+}
+
+function addTrain(){
+  const ks=Object.keys(S.g).filter(k=>{const[x,y]=k.split(',').map(Number);return x<cols&&y<rows});
+  if(!ks.length||S.trains.length>=5)return flash('さきに せんろを ひいてね');
+  const k=ks[Math.floor(Math.random()*ks.length)],[x,y]=k.split(',').map(Number),c=S.g[k],from=bits(c.c)[0];
+  S.trains.push({x,y,from,to:choose(c,from),t:0,col:COLORS[S.trains.length%COLORS.length],h:[]});
+  if(!S.run)toggleRun();save();
+}
+function step(t,dt){
+  t.t+=dt*SPEEDS[S.sp][0];
+  while(t.t>=1){
+    t.t-=1;const nx=t.x+DX[t.to],ny=t.y+DY[t.to],n=cell(nx,ny);
+    if(n&&n.c&(1<<opp(t.to))){t.x=nx;t.y=ny;t.from=opp(t.to);t.to=choose(n,t.from)}
+    else{const c=cell(t.x,t.y);if(!c)return false;t.from=t.to;t.to=choose(c,t.from)}
+  }
+  const p=tpos(t),l=t.h[t.h.length-1];
+  if(!l||Math.hypot(p[0]-l[0],p[1]-l[1])>=2){t.h.push(p);if(t.h.length>200)t.h.shift()}
+  return true;
+}
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(S.run)S.trains=S.trains.filter(t=>cell(t.x,t.y)&&step(t,dt));
+  draw();requestAnimationFrame(loop);
+}
+
+// input
+let down=null,moved=false;
+function hit(e){const r=cv.getBoundingClientRect();const x=Math.floor((e.clientX-r.left-ox)/cs),y=Math.floor((e.clientY-r.top-oy)/cs);return x>=0&&y>=0&&x<cols&&y<rows?{x,y}:null}
+function pushUndo(){undoStack.push(JSON.stringify(S.g));if(undoStack.length>40)undoStack.shift()}
+cv.addEventListener('pointerdown',e=>{const c=hit(e);if(!c)return;cv.setPointerCapture(e.pointerId);pushUndo();down=c;moved=false;if(S.mode==='erase')eraseCell(c.x,c.y)});
+cv.addEventListener('pointermove',e=>{if(!down)return;const c=hit(e);if(!c||(c.x===down.x&&c.y===down.y))return;
+  while(c.x!==down.x||c.y!==down.y){const n={x:down.x,y:down.y};if(n.x!==c.x)n.x+=Math.sign(c.x-n.x);else n.y+=Math.sign(c.y-n.y);
+    if(S.mode==='draw')link(down,n);else eraseCell(n.x,n.y);down=n}
+  moved=true});
+function up(){if(!down)return;
+  if(!moved){const c=cell(down.x,down.y);if(S.mode==='draw'&&c&&bits(c.c).length>=3){c.sw=(c.sw+1)%3;flash('きりかえ！')}else if(S.mode==='draw')undoStack.pop()}
+  down=null;save()}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+
+// ui
+const $=i=>document.getElementById(i),hint=$('hint'),base=hint.textContent;let ft;
+function flash(s){hint.textContent=s;clearTimeout(ft);ft=setTimeout(()=>hint.textContent=base,1800)}
+function setMode(m){S.mode=m;$('draw').setAttribute('aria-pressed',m==='draw');$('erase').setAttribute('aria-pressed',m==='erase');flash(m==='draw'?'なぞると せんろが できるよ':'なぞると せんろが きえるよ')}
+function toggleRun(){S.run=!S.run;$('playTxt').textContent=S.run?'とまれ':'しゅっぱつ';$('playIco').innerHTML=S.run?'<rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/>':'<path d="M7 4l13 8-13 8z"/>'}
+$('draw').onclick=()=>setMode('draw');$('erase').onclick=()=>setMode('erase');
+$('train').onclick=addTrain;
+$('play').onclick=()=>{if(!S.trains.length)return addTrain();toggleRun()};
+$('undo').onclick=()=>{const s=undoStack.pop();if(s){S.g=JSON.parse(s);S.trains=S.trains.filter(t=>{const c=cell(t.x,t.y);return c&&c.c&(1<<t.from)});save()}};
+$('speed').onclick=()=>{S.sp=(S.sp+1)%3;$('spTxt').textContent=SPEEDS[S.sp][1];save()};
+let clr=0;$('clear').onclick=()=>{if(!clr){clr=setTimeout(()=>{clr=0;$('clTxt').textContent='ぜんぶけす'},3000);$('clTxt').textContent='ほんとに？';return}
+  clearTimeout(clr);clr=0;$('clTxt').textContent='ぜんぶけす';pushUndo();S.g={};S.trains=[];save()};
+function path(pts){for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];let c={...a};while(c.x!==b.x||c.y!==b.y){const n={...c};if(n.x!==b.x)n.x+=Math.sign(b.x-n.x);else n.y+=Math.sign(b.y-n.y);link(c,n);c=n}}}
+function sample(){
+  pushUndo();S.g={};S.trains=[];
+  const R=cols-2,B=rows-2;
+  path([{x:1,y:1},{x:R,y:1},{x:R,y:B},{x:1,y:B},{x:1,y:1}]);
+  const mid=Math.floor(cols/2);
+  path([{x:2,y:1},{x:2,y:2},{x:R-1,y:2},{x:R-1,y:1}]);
+  if(B-1>3)path([{x:mid,y:2},{x:mid,y:B}]);
+  for(const[x,y,c]of[[1,1,'#e63b2e'],[R,B,'#1f6fd1']]){const k=S.g[key(x,y)];if(k){const f=bits(k.c)[0];S.trains.push({x,y,from:f,to:choose(k,f),t:0,col:c,h:[]})}}
+  if(!S.run)toggleRun();save();
+}
+$('sample').onclick=sample;
+addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='z')$('undo').click()});
+new ResizeObserver(resize).observe(wrap);
+
+function start(d){
+  let saved=d&&d.g?d:null;
+  if(!saved)try{saved=JSON.parse(localStorage.getItem('senro1'))}catch(e){}
+  resize();
+  if(saved&&saved.g&&Object.keys(saved.g).length){S.g=saved.g;S.sp=saved.sp??1;S.trains=(saved.trains||[]).map(t=>({...t,h:[]}));$('spTxt').textContent=SPEEDS[S.sp][1];if(S.trains.length)toggleRun()}
+  else sample();
+  requestAnimationFrame(loop);
+}
+window.claude?.hot?.snapshot(()=>({g:S.g,sp:S.sp,trains:S.trains.map(t=>({...t,h:[]}))}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
