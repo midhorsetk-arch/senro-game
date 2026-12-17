@@ -34,24 +34,29 @@ h1{margin:0;font-size:24px;font-weight:800;line-height:1.05}
 #hint{font-size:13px;opacity:.75;text-align:end}
 #wrap{flex:1;position:relative;touch-action:none}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:var(--bar);border-top:3px solid var(--line)}
+nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:var(--bar);border-top:3px solid var(--line)}
 nav button{font:inherit;font-weight:800;font-size:15px;min-height:56px;border-radius:16px;border:3px solid var(--line);background:var(--btn);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;padding:4px}
 nav button svg{width:24px;height:24px}
 nav button[aria-pressed=true]{border-color:var(--red);background:var(--on)}
 nav button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media (max-width:560px){nav{gap:5px;padding-left:6px;padding-right:6px}nav button{font-size:11px;border-radius:12px}}
 #play{background:var(--red);color:#fff;border-color:var(--red)}
 </style>
-<header><h1>せんろをつくろう</h1><div id="hint">ゆびで なぞって せんろを ひこう</div></header>
+<header><h1>せんろをつくろう</h1><div id="hint">せんろを えらんで タップで おこう</div></header>
 <div id="wrap"><canvas id="cv"></canvas></div>
 <nav>
-<button id="draw" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 20 L20 4"/><path d="M7 21 L21 7" opacity=".5"/><path d="M6 15l3 3M10 11l3 3M14 7l3 3"/></svg>せんろ</button>
+<button id="straight" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 3v18M15 3v18"/><path d="M7 7h10M7 12h10M7 17h10" opacity=".5"/></svg>まっすぐ</button>
+<button id="curve" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 7a14 14 0 0114 14"/><path d="M3 13a8 8 0 018 8"/></svg>カーブ</button>
+<button id="branch" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M8 3v18"/><path d="M8 21a13 13 0 0113-13"/></svg>ぶんき</button>
+<button id="rotate" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 11-2.6-5.9"/><path d="M20 3v5h-5"/></svg>まわす</button>
 <button id="erase" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M14 4l6 6-9 9H6l-3-3z"/><path d="M9 9l6 6"/></svg>けす</button>
+<button id="clear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span id="clTxt">ぜんぶけす</span></button>
 <button id="train"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="4" y="3" width="16" height="14" rx="4"/><path d="M4 10h16"/><circle cx="8.5" cy="14" r="1" fill="currentColor"/><circle cx="15.5" cy="14" r="1" fill="currentColor"/><path d="M7 21l2-4M17 21l-2-4"/></svg>でんしゃ</button>
 <button id="play"><svg id="playIco" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg><span id="playTxt">しゅっぱつ</span></button>
 <button id="undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 7L4 12l5 5"/><path d="M4 12h10a6 6 0 010 12" transform="translate(0,-6)"/></svg>もどす</button>
 <button id="speed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 16a8 8 0 0116 0"/><path d="M12 16l4-5"/></svg><span id="spTxt">ふつう</span></button>
 <button id="sample"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="5" width="18" height="14" rx="6"/><rect x="7" y="9" width="10" height="6" rx="3"/></svg>おてほん</button>
-<button id="clear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span id="clTxt">ぜんぶけす</span></button>
+
 </nav>
 <script>
 {
@@ -59,7 +64,7 @@ const DX=[0,1,0,-1],DY=[-1,0,1,0],opp=d=>(d+2)%4;
 const COLORS=['#e63b2e','#1f6fd1','#f2b705','#1aa37a','#8a4fd1'];
 const SPEEDS=[[1.2,'ゆっくり'],[2.2,'ふつう'],[3.6,'はやい']];
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),wrap=document.getElementById('wrap');
-let S={g:{},trains:[],run:false,sp:1,mode:'draw'};
+let S={g:{},trains:[],run:false,sp:1,mode:'straight'};
 let cs=48,cols=8,rows=10,ox=0,oy=0,undoStack=[];
 const key=(x,y)=>x+','+y;
 const cell=(x,y)=>S.g[key(x,y)];
@@ -74,7 +79,6 @@ function link(a,b){
 }
 function eraseCell(x,y){
   const c=cell(x,y);if(!c)return;
-  for(const d of bits(c.c)){const n=cell(x+DX[d],y+DY[d]);if(n){n.c&=~(1<<opp(d));if(!n.c)delete S.g[key(x+DX[d],y+DY[d])]}}
   delete S.g[key(x,y)];
   S.trains=S.trains.filter(t=>cell(t.x,t.y));
 }
@@ -85,6 +89,24 @@ function choose(c,from){
   return o[c.sw%o.length];
 }
 
+const SHAPES={straight:[5,10],curve:[3,6,12,9],branch:[7,14,13,11]};
+const MODES=['straight','curve','branch','rotate','erase'];
+const rot=m=>((m<<1)|(m>>3))&15;
+function kindOf(m){const b=bits(m);if(b.length===3)return 'branch';if(b.length===2)return b[1]-b[0]===2?'straight':'curve';return ''}
+function fit(m,x,y){let s=0;for(let d=0;d<4;d++){const n=cell(x+DX[d],y+DY[d]);const toN=n&&(n.c&(1<<opp(d)));
+  if(m&(1<<d)){if(toN)s+=3;else if(!n)s+=0;else s-=1}else if(toN)s-=2}return s}
+function best(kind,x,y){let b=SHAPES[kind][0],bs=-99;for(const m of SHAPES[kind]){const v=fit(m,x,y);if(v>bs){bs=v;b=m}}return b}
+function fixTrains(x,y){const c=cell(x,y);S.trains=S.trains.filter(t=>!(t.x===x&&t.y===y)||c);
+  for(const t of S.trains)if(t.x===x&&t.y===y){if(!(c.c&(1<<t.from)))t.from=bits(c.c)[0];t.to=choose(c,t.from);t.t=0;t.h=[]}}
+function tapCell(x,y){
+  const c=cell(x,y),m=S.mode;
+  if(m==='rotate'){if(!c)return flash('せんろを タップしてね');pushUndo();c.c=rot(c.c);fixTrains(x,y);return}
+  if(c&&bits(c.c).length>=3){c.sw=(c.sw+1)%3;flash('きりかえ！');return}
+  pushUndo();
+  if(c&&kindOf(c.c)===m){const L=SHAPES[m];c.c=L[(L.indexOf(c.c)+1)%L.length]}
+  else S.g[key(x,y)]={c:best(m,x,y),sw:0};
+  fixTrains(x,y);
+}
 function resize(){
   const w=wrap.clientWidth,h=wrap.clientHeight,dpr=devicePixelRatio||1;
   cv.width=w*dpr;cv.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -166,25 +188,25 @@ function loop(now){
 let down=null,moved=false;
 function hit(e){const r=cv.getBoundingClientRect();const x=Math.floor((e.clientX-r.left-ox)/cs),y=Math.floor((e.clientY-r.top-oy)/cs);return x>=0&&y>=0&&x<cols&&y<rows?{x,y}:null}
 function pushUndo(){undoStack.push(JSON.stringify(S.g));if(undoStack.length>40)undoStack.shift()}
-cv.addEventListener('pointerdown',e=>{const c=hit(e);if(!c)return;cv.setPointerCapture(e.pointerId);pushUndo();down=c;moved=false;if(S.mode==='erase')eraseCell(c.x,c.y)});
-cv.addEventListener('pointermove',e=>{if(!down)return;const c=hit(e);if(!c||(c.x===down.x&&c.y===down.y))return;
-  while(c.x!==down.x||c.y!==down.y){const n={x:down.x,y:down.y};if(n.x!==c.x)n.x+=Math.sign(c.x-n.x);else n.y+=Math.sign(c.y-n.y);
-    if(S.mode==='draw')link(down,n);else eraseCell(n.x,n.y);down=n}
+cv.addEventListener('pointerdown',e=>{const c=hit(e);if(!c)return;cv.setPointerCapture(e.pointerId);down=c;moved=false;if(S.mode==='erase'){pushUndo();eraseCell(c.x,c.y)}});
+cv.addEventListener('pointermove',e=>{if(!down||S.mode!=='erase')return;const c=hit(e);if(!c||(c.x===down.x&&c.y===down.y))return;
+  while(c.x!==down.x||c.y!==down.y){const n={x:down.x,y:down.y};if(n.x!==c.x)n.x+=Math.sign(c.x-n.x);else n.y+=Math.sign(c.y-n.y);eraseCell(n.x,n.y);down=n}
   moved=true});
 function up(){if(!down)return;
-  if(!moved){const c=cell(down.x,down.y);if(S.mode==='draw'&&c&&bits(c.c).length>=3){c.sw=(c.sw+1)%3;flash('きりかえ！')}else if(S.mode==='draw')undoStack.pop()}
+  if(S.mode!=='erase')tapCell(down.x,down.y);
   down=null;save()}
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 
 // ui
 const $=i=>document.getElementById(i),hint=$('hint'),base=hint.textContent;let ft;
 function flash(s){hint.textContent=s;clearTimeout(ft);ft=setTimeout(()=>hint.textContent=base,1800)}
-function setMode(m){S.mode=m;$('draw').setAttribute('aria-pressed',m==='draw');$('erase').setAttribute('aria-pressed',m==='erase');flash(m==='draw'?'なぞると せんろが できるよ':'なぞると せんろが きえるよ')}
+const MSG={straight:'タップで まっすぐを おくよ',curve:'タップで カーブを おくよ',branch:'タップで ぶんきを おくよ',rotate:'タップで せんろが まわるよ',erase:'さわると せんろが きえるよ'};
+function setMode(m){S.mode=m;for(const k of MODES)$(k).setAttribute('aria-pressed',k===m);flash(MSG[m])}
 function toggleRun(){S.run=!S.run;$('playTxt').textContent=S.run?'とまれ':'しゅっぱつ';$('playIco').innerHTML=S.run?'<rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/>':'<path d="M7 4l13 8-13 8z"/>'}
-$('draw').onclick=()=>setMode('draw');$('erase').onclick=()=>setMode('erase');
+for(const k of MODES)$(k).onclick=()=>setMode(k);
 $('train').onclick=addTrain;
 $('play').onclick=()=>{if(!S.trains.length)return addTrain();toggleRun()};
-$('undo').onclick=()=>{const s=undoStack.pop();if(s){S.g=JSON.parse(s);S.trains=S.trains.filter(t=>{const c=cell(t.x,t.y);return c&&c.c&(1<<t.from)});save()}};
+$('undo').onclick=()=>{const s=undoStack.pop();if(s){S.g=JSON.parse(s);S.trains=S.trains.filter(t=>{const c=cell(t.x,t.y);return c&&c.c&(1<<t.from)});for(const t of S.trains)t.to=choose(cell(t.x,t.y),t.from);save()}};
 $('speed').onclick=()=>{S.sp=(S.sp+1)%3;$('spTxt').textContent=SPEEDS[S.sp][1];save()};
 let clr=0;$('clear').onclick=()=>{if(!clr){clr=setTimeout(()=>{clr=0;$('clTxt').textContent='ぜんぶけす'},3000);$('clTxt').textContent='ほんとに？';return}
   clearTimeout(clr);clr=0;$('clTxt').textContent='ぜんぶけす';pushUndo();S.g={};S.trains=[];save()};
